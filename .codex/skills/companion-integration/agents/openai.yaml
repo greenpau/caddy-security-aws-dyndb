@@ -1,0 +1,4 @@
+interface:
+  display_name: "Companion Integration"
+  short_description: "Help with Companion Integration tasks"
+  default_prompt: "Use $companion-integration to apply the repository workflow."

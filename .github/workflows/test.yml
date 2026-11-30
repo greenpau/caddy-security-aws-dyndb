@@ -1,0 +1,124 @@
+name: Test
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: go.sum
+      - name: Resolve the released DynamoDB backend
+        shell: bash
+        run: |
+          module=github.com/greenpau/go-authcrunch-aws-dyndb
+          go list -m -mod=readonly -json "$module" | jq -e '.Replace == null'
+          go mod download "$module"
+          git diff --exit-code HEAD -- go.mod go.sum
+      - name: Version and artifact identity
+        id: identity
+        shell: bash
+        run: |
+          version=$(make --no-print-directory version-check)
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            printf 'Tag must match VERSION (v%s)\n' "$version" >&2
+            exit 1
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - name: Verify the annotated release tag
+        if: github.ref_type == 'tag'
+        run: make release-verify
+      - name: Install pinned GoReleaser
+        uses: goreleaser/goreleaser-action@9c156ee8a17a598857849441385a2041ef570552 # v6.3.0
+        with:
+          distribution: goreleaser
+          version: v2.18.1
+          install-only: true
+      - name: Check GoReleaser configuration
+        run: goreleaser check
+      - name: Release automation tests
+        run: make test-release
+      - name: Vet
+        run: go vet -mod=readonly ./...
+      - name: Unit tests and coverage gate
+        id: unit
+        run: make test-unit
+      - name: Upload unit coverage and test evidence
+        if: always() && steps.unit.outcome != 'skipped' && steps.identity.outcome == 'success'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: ${{ github.event.repository.name }}-unit-v${{ steps.identity.outputs.version }}-${{ github.sha }}-attempt${{ github.run_attempt }}
+          path: .coverage/unit/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Start DynamoDB Local
+        if: success() || steps.unit.outcome == 'failure'
+        id: dynamodb
+        run: |
+          docker run --detach --name authcrunch-dynamodb-test \
+            --publish 127.0.0.1:8000:8000 \
+            amazon/dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86 \
+            -jar DynamoDBLocal.jar -inMemory -sharedDb -disableTelemetry
+          curl --fail --silent --show-error \
+            --retry 30 --retry-all-errors --retry-delay 1 --retry-max-time 45 --max-time 5 \
+            --aws-sigv4 aws:amz:us-east-1:dynamodb --user local:local \
+            --header 'Content-Type: application/x-amz-json-1.0' \
+            --header 'X-Amz-Target: DynamoDB_20120810.ListTables' \
+            --data '{}' http://127.0.0.1:8000 > /dev/null
+      - name: DynamoDB Local end-to-end tests
+        if: steps.dynamodb.outcome == 'success' && !cancelled()
+        id: e2e
+        env:
+          AWS_ACCESS_KEY_ID: local
+          AWS_SECRET_ACCESS_KEY: local
+          DYNAMODB_TEST_ENDPOINT: http://127.0.0.1:8000
+        run: make test-e2e
+      - name: Upload DynamoDB Local coverage and test evidence
+        if: always() && steps.e2e.outcome != 'skipped' && steps.identity.outcome == 'success'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: ${{ github.event.repository.name }}-e2e-v${{ steps.identity.outputs.version }}-${{ github.sha }}-attempt${{ github.run_attempt }}
+          path: .coverage/e2e/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove DynamoDB Local
+        if: always()
+        env:
+          STARTUP_OUTCOME: ${{ steps.dynamodb.outcome }}
+        run: |
+          if docker container inspect authcrunch-dynamodb-test >/dev/null 2>&1; then
+            if [[ "$STARTUP_OUTCOME" == 'failure' ]]; then
+              docker logs authcrunch-dynamodb-test || true
+            fi
+            docker container rm --force authcrunch-dynamodb-test
+          fi
+      - name: Build companion Caddy
+        run: make check-bundle
+      - name: Verify the compiled backend version
+        shell: bash
+        run: |
+          module=github.com/greenpau/go-authcrunch-aws-dyndb
+          version=$(go list -m -mod=readonly -f '{{.Version}}' "$module")
+          go version -m -json tmp/caddy-dynamodb |
+            jq -e --arg path "$module" --arg version "$version" '
+              [.Deps[] | select(.Path == $path)] |
+              length == 1 and .[0].Version == $version and .[0].Replace == null'
