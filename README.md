@@ -10,3 +10,7 @@ owns the database contracts and Go APIs.
 
 [DEVELOPER.md](DEVELOPER.md) covers local development, the `tested` coverage
 gate, the DynamoDB Local suite, and releases.
+
+## Reporting issues
+
+Submit issues for this project in the [Caddy Security issue tracker](https://github.com/greenpau/caddy-security/issues).
