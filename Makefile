@@ -17,7 +17,7 @@ version version-check:
 
 test-unit:
 	@packages=$$(go list -mod=readonly ./...) && \
-		production=$$(printf '%s\n' "$$packages" | awk '!/\/internal\/(testdynamo|testunit)$$/' | paste -sd ',' -) && \
+		production=$$(printf '%s\n' "$$packages" | awk '!/\/internal\/(testdynamo|tests3|testunit)$$/' | paste -sd ',' -) && \
 		test -n "$$production" && \
 		env -u DYNAMODB_TEST_ENDPOINT go tool tested run --output-dir "$(COVERAGE_DIR)/unit" \
 			--title "caddy-security-aws-dyndb unit tests" --minimum-coverage 95.000001 \
@@ -26,7 +26,7 @@ test-unit:
 test-e2e:
 	@test -n "$$DYNAMODB_TEST_ENDPOINT" || { printf '%s\n' 'DYNAMODB_TEST_ENDPOINT is required' >&2; exit 1; }
 	@packages=$$(go list -mod=readonly ./...) && \
-		production=$$(printf '%s\n' "$$packages" | awk '!/\/internal\/(testdynamo|testunit)$$/' | paste -sd ',' -) && \
+		production=$$(printf '%s\n' "$$packages" | awk '!/\/internal\/(testdynamo|tests3|testunit)$$/' | paste -sd ',' -) && \
 		test -n "$$production" && \
 		go tool tested run --output-dir "$(COVERAGE_DIR)/e2e" --title "caddy-security-aws-dyndb with DynamoDB Local" \
 			-- -mod=readonly -race -count=1 -timeout "$(TEST_TIMEOUT)" -coverpkg "$$production" ./...
@@ -45,7 +45,7 @@ check-bundle:
 	@mkdir -p tmp
 	CGO_ENABLED=0 go build -mod=readonly -trimpath -o tmp/caddy-dynamodb ./testdata/caddy
 	@modules=$$(tmp/caddy-dynamodb list-modules) && \
-		for category in credential_authenticators identity_stores identity_providers messaging oauth_login_stores refresh_stores registration_workflows secrets; do \
+		for category in credential_authenticators documents_stores identity_stores identity_providers messaging oauth_login_stores refresh_stores registration_workflows secrets; do \
 			module="security.$$category.dynamodb"; \
 			printf '%s\n' "$$modules" | grep -Fx "$$module" || exit 1; \
 		done

@@ -1,8 +1,8 @@
 # Caddy Security DynamoDB plugins
 
-AWS DynamoDB backends for Caddy Security authentication, authorization, and
-account management. Import the module in a Caddy build alongside
-`github.com/greenpau/caddy-security` to register all eight companions.
+AWS DynamoDB backends for Caddy Security authentication, authorization, account
+management, and encrypted File Vault with S3. Import the module in a Caddy build
+alongside `github.com/greenpau/caddy-security` to register the companions.
 
 [USER_GUIDE.md](USER_GUIDE.md) covers building Caddy, configuration and
 provisioning. The [Go backend module](https://github.com/greenpau/go-authcrunch-aws-dyndb)

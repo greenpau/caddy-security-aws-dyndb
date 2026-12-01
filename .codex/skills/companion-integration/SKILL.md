@@ -5,7 +5,7 @@ description: Maintain DynamoDB Caddy module IDs, typed factory handoffs, secret 
 
 # Companion Integration
 
-The root package blank-imports all eight categories. A category package registers
+The root package blank-imports all companion categories. A category package registers
 one module with driver `dynamodb`; [the user guide](../../../USER_GUIDE.md) lists
 the authoritative IDs and directives. Keep these IDs separate from configured
 names, realms, table names, and namespaces. The companion needs the stock
@@ -34,15 +34,23 @@ Query to verify the empty record partition. API-key issuance has deliberate
 one-time output.
 Handle a broken stdout pipe as a write failure so the process can revoke the
 committed key and report uncertainty if revocation cannot be confirmed.
-Stock Caddy's SMTP worker has a SQLite module gate. Run the DynamoDB SMTP
-worker separately. It borrows the Go queue and closes before the queue.
+The adapter provides the DynamoDB outbox. Run its SMTP worker through
+`security-dynamodb`. It borrows the Go queue and closes before the queue.
 Pass the command's signal context through setup and the Go worker's entire
 lifetime so shutdown cannot start a detached delivery. The Go worker bounds
-QUIT independently after the relay accepts DATA. The stock host's ticket
-attachment allowlist leaves this adapter with implicit per-instance attachment.
-Reject explicit attachment in this host. Refresh still uses private root state
+QUIT independently after the relay accepts DATA. Keep the ticket adapter's
+implicit per-instance identity attachment and reject an explicit target. Refresh still uses private root state
 for generation selection and requires a drained stop and restart when persistent
-configuration changes. File Vault has no external storage constructor.
+configuration changes.
+
+File Vault declares `documents store NAME { driver dynamodb ... }` and selects
+it with `documents api store NAME` under an enabled portal. Keep the module ID
+`security.documents_stores.dynamodb` and native JSON `documents_stores` entry
+stable. `PrepareDocumentsStore` freezes pure backend configuration. The core
+portal owns the runtime handle opened by `NewDocumentsStore`. Keep AWS calls,
+ciphertext and cleanup outside the companion. Verify adapted and native
+configuration, the compiled module ID, and the browser-cookie TLS journey
+against DynamoDB Local and the signed S3 fixture.
 
 Hold the module pins in `go.mod`. For unreleased backend changes, use the
 ignored workspace or xcaddy replacement in the [developer guide](../../../DEVELOPER.md).

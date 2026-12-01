@@ -4,41 +4,42 @@ For Caddy builds, configuration, and provisioning, see the [user guide](USER_GUI
 
 ## Local development and CI
 
-Run these commands from the companion checkout to use the published backend
-version pinned in `go.mod`.
+Run these commands from the companion checkout to qualify the published
+Caddy Security, AuthCrunch, and DynamoDB backend dependencies in `go.mod`.
 
 ```sh
 GOWORK=off go mod download
 GOWORK=off make version-check test-tools test-unit
 ```
 
-### Develop against a local backend checkout
+### Test unreleased changes together
 
-Use an ignored Go workspace when developing unreleased backend changes in the
-sibling checkout. Adjust the version in the replacement to match `go.mod`.
+Create an ignored Go workspace for all four modules. Run the following from
+the companion checkout with the AuthCrunch, Caddy Security, and DynamoDB
+backend checkouts alongside it.
 
 ```sh
-mkdir -p tmp
+mkdir -p tmp/file-vault
 (
-  cd tmp
-  GOWORK=off go work init .. ../../go-authcrunch-aws-dyndb
-  GOWORK="$PWD/go.work" go work edit \
-    -replace=github.com/greenpau/go-authcrunch-aws-dyndb@v1.1.1=../../go-authcrunch-aws-dyndb
+  cd tmp/file-vault
+  GOWORK=off go work init ../.. ../../../go-authcrunch-aws-dyndb ../../../go-authcrunch ../../../caddy-security
 )
-export GOWORK="$PWD/tmp/go.work"
+export GOWORK="$PWD/tmp/file-vault/go.work"
 make version-check
 make test-tools
 make test-unit
+make check-bundle
 ```
 
-To build Caddy against both local checkouts, run this from the companion
+To build Caddy with xcaddy against the local checkouts, run this from the companion
 repository.
 
 ```sh
 GOWORK=off xcaddy build v2.11.7 \
-  --with github.com/greenpau/caddy-security@v1.7.0 \
+  --with "github.com/greenpau/caddy-security=$PWD/../caddy-security" \
   --with "github.com/greenpau/caddy-security-aws-dyndb=$PWD" \
   --replace "github.com/greenpau/go-authcrunch-aws-dyndb=$PWD/../go-authcrunch-aws-dyndb" \
+  --replace "github.com/greenpau/go-authcrunch=$PWD/../go-authcrunch" \
   --output ./caddy-dynamodb
 ```
 
@@ -66,7 +67,10 @@ AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local \
 Unit tests verify Caddyfile adaptation and native module loading. Integration
 tests exercise the installed host's TLS routes and published plugin interfaces,
 including provisioning, revocation, secret reload, browser tickets, signup,
-OAuth transaction storage, and refresh storage.
+OAuth transaction storage, refresh storage, and File Vault. The File Vault
+journey uses DynamoDB Local and a versioned, signed S3 protocol fixture over
+loopback. It covers large encrypted uploads, browser login, sharing,
+revocation, durable restart, and ciphertext version cleanup.
 
 `make test-unit` uses the pinned `tested` tool and requires weighted Go
 statement coverage above 95% across production packages. It unsets
@@ -95,10 +99,10 @@ and the gate reports edits, check `git --no-replace-objects status --short`.
 Start DynamoDB Local with the test settings above. Run `make release-git-check`
 to verify the branch, version, and module dependencies.
 
-Publish the [Go backend](https://github.com/greenpau/go-authcrunch-aws-dyndb)
-first. Set its released tag in the companion's `go.mod`. Resolve it and
-commit the dependency checksums with `GOWORK=off go mod tidy` before the
-companion release. Local workspaces are for development.
+When a change needs new AuthCrunch APIs, publish AuthCrunch first. Update and
+publish Caddy Security and the [Go backend](https://github.com/greenpau/go-authcrunch-aws-dyndb)
+against that release. Pin their tags in the companion's `go.mod` and run
+`GOWORK=off go mod tidy` before committing the dependency checksums.
 
 | Target | Effect |
 | --- | --- |

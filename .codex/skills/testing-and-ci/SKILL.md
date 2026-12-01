@@ -10,8 +10,8 @@ qualification. Use the [developer guide](../../../DEVELOPER.md) when a local
 workspace is needed for unreleased work. Run `make test-unit` with the pinned
 `go tool tested` runner. It unsets `DYNAMODB_TEST_ENDPOINT` and enforces weighted unit
 statement coverage above 95%. Count every production Go package, including
-adapters and command logic. The dedicated `internal/testdynamo` and
-`internal/testunit` packages contain test fixtures and stay outside the
+adapters and command logic. The dedicated `internal/testdynamo`,
+`internal/tests3`, and `internal/testunit` packages contain test fixtures and stay outside the
 coverage denominator. A synthetic DynamoDB service response lets unit tests
 exercise storage contracts without the DynamoDB Local process.
 
@@ -32,7 +32,7 @@ locally in `.coverage/unit` and `.coverage/e2e`. Start with `index.html`,
 and claims in all test fixtures because raw evidence and annotated source are
 included.
 
-Use `make check-bundle` to build the complete Caddy command, verify all eight
+Use `make check-bundle` to build the complete Caddy command, verify all
 registered module IDs, and run `security-dynamodb --help`. GitHub Actions
 also checks the linked backend version using `go version -m`. Use xcaddy to
 qualify builds with other modules.
@@ -43,3 +43,5 @@ checking private input handling and lifecycle behavior. DynamoDB Local tests
 provision isolated tables and must never call a live AWS service. Confirm
 behavior after backend or Caddy toolchain version changes before changing
 compatibility claims.
+File Vault TLS tests use the versioned S3 protocol fixture for signed conditional
+writes, checksum reads and exact version cleanup.

@@ -5,7 +5,7 @@ description: Maintain companion Go interfaces, Caddyfile and native configuratio
 
 # Coding Directives
 
-Follow the [Caddy Security coding contracts](https://github.com/greenpau/caddy-security/blob/3225a2b426889e4e1abe5101ee6261a50af8b47f/.codex/skills/coding-directives/SKILL.md)
+Follow the [Caddy Security coding contracts](https://github.com/greenpau/caddy-security/blob/0d208cb9a383da9484972c35b8c20eb11f892673/.codex/skills/coding-directives/SKILL.md)
 for public host extension work. Use [configuration parsers](references/configuration-parsers.md)
 for local tokenization and validation boundaries.
 

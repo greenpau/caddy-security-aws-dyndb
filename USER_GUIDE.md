@@ -1,13 +1,14 @@
 # Caddy Security with DynamoDB
 
-This companion integrates eight DynamoDB backends with Caddy 2.11.7, Caddy
-Security 1.7.0, and AuthCrunch 1.6.0. Build it into Caddy along with Caddy
+This companion integrates DynamoDB backends with Caddy 2.11.7, Caddy Security,
+and AuthCrunch. Build it into Caddy along with Caddy
 Security. A single import registers these adapters and the `security-dynamodb`
 administration command.
 
 | Capability | Caddy module |
 | --- | --- |
 | API-key authenticator | `security.credential_authenticators.dynamodb` |
+| Encrypted File Vault metadata in DynamoDB and ciphertext in S3 | `security.documents_stores.dynamodb` |
 | Password identities | `security.identity_stores.dynamodb` |
 | Application-issued browser tickets | `security.identity_providers.dynamodb` |
 | Durable mail outbox | `security.messaging.dynamodb` |
@@ -16,30 +17,27 @@ administration command.
 | Email-confirmed signup | `security.registration_workflows.dynamodb` |
 | Configuration secrets | `security.secrets.dynamodb` |
 
-File Vault remains on the SQLite store built into AuthCrunch. Stock Caddy
-Security's local-store attachment for ticket providers recognizes specific
-bundled modules. The DynamoDB ticket module supports the per-instance implicit
-attachment. Its pending requests and tickets remain shareable across matching
-instances. The companion's outbox worker runs separately from Caddy's named
-SMTP delivery path.
+The DynamoDB ticket module uses an implicit per-instance identity attachment.
+Its pending requests and tickets remain shareable across matching instances.
+Run the companion's outbox worker separately from Caddy's named SMTP delivery
+path.
 
 ## Build Caddy
 
-From the companion checkout, build with the published backend selected by
-`go.mod`.
+File Vault uses the named Documents store hooks in Caddy Security v1.8.0
+and AuthCrunch v1.7.1. The companion uses the DynamoDB backend v1.2.0.
 
 ```sh
-GOWORK=off xcaddy build v2.11.7 \
-  --with github.com/greenpau/caddy-security@v1.7.0 \
-  --with "github.com/greenpau/caddy-security-aws-dyndb=$PWD" \
+xcaddy build v2.11.7 \
+  --with github.com/greenpau/caddy-security@v1.8.0 \
+  --with github.com/greenpau/caddy-security-aws-dyndb@v1.2.0 \
   --output ./caddy-dynamodb
 
 ./caddy-dynamodb list-modules | grep -F .dynamodb
 ./caddy-dynamodb security-dynamodb --help
 ```
 
-The companion selects `go-authcrunch-aws-dyndb v1.1.1`. After publishing the
-companion, select its release tag with xcaddy's `--with` option.
+Pin compatible release tags with `--with module@version` for a reproducible build.
 
 ## Prepare DynamoDB
 
@@ -49,7 +47,7 @@ needed for each configured category. Use the AWS SDK credential chain and
 configure the region in the block or through `AWS_REGION` or an AWS profile.
 Use a dedicated table where you need IAM isolation.
 
-Read the [Go user guide](https://github.com/greenpau/go-authcrunch-aws-dyndb/blob/main/USER_GUIDE.md)
+Read the [Go user guide](https://github.com/greenpau/go-authcrunch-aws-dyndb/blob/v1.2.0/USER_GUIDE.md)
 for the table creation and IAM policy commands, data protection, TTL, and
 recovery. TTL can be enabled on `expires_at` for physical expiration cleanup.
 The application checks deadlines independently of DynamoDB TTL.
@@ -72,6 +70,63 @@ category fields with a `dynamodb` object for table settings. Caddy's JSON
 adapter outputs `dynamodb.timeout` as an integer in nanoseconds. Use
 `caddy-dynamodb adapt --config Caddyfile --adapter caddyfile --pretty` to
 generate native configuration. Validate before replacing the current service.
+
+## File Vault with DynamoDB and S3
+
+Create the DynamoDB table and a private S3 general-purpose bucket. Give Caddy
+an AWS role with access to both resources. The Go user guide describes the S3
+permissions, encryption, backup requirements, and the lifecycle rules needed
+to preserve zero-byte retirement markers.
+[Provision File Vault storage](https://github.com/greenpau/go-authcrunch-aws-dyndb/blob/v1.2.0/USER_GUIDE.md#file-vault-with-dynamodb-and-s3)
+
+Add one `documents store` declaration for the portal. Select it with
+`documents api store`, set the browser's exact HTTPS origin, and use the same
+base path in the route. This example uses a DynamoDB identity store in the
+`staff` realm. Use browser login with a current portal session.
+
+```caddyfile
+{
+    security {
+        identity store dynamodb accounts {
+            table authcrunch-prod
+            region us-east-1
+            realm staff
+        }
+        documents store staff-vault {
+            driver dynamodb
+            table authcrunch-prod
+            namespace production
+            region us-east-1
+            s3_bucket example-private-vault
+            s3_region us-east-1
+            s3_prefix staff
+            s3_expected_bucket_owner 123456789012
+        }
+        authentication portal staff {
+            enable identity store accounts
+            crypto key sign-verify {$AUTHCRUNCH_SIGNING_KEY}
+            enable documents api
+            documents api store staff-vault
+            documents api public origin https://auth.example.com
+            documents api base path /auth
+            documents api realms staff
+        }
+    }
+}
+
+auth.example.com {
+    route /auth/* {
+        authenticate with staff at /auth
+    }
+}
+```
+
+Check the installed module with `caddy list-modules`, then run
+`caddy adapt --config Caddyfile --validate`. The adapter writes the named
+module into `apps.security.documents_stores` with `driver`, `name`,
+`dynamodb`, and `s3` fields. `s3_timeout` defaults to `10s` and `s3_prefix`
+defaults to `authcrunch-documents`. Keep the bucket, prefix, portal name, public
+origin, mount and quota settings stable for that vault.
 
 ## Password login, signup and protected API
 
@@ -248,7 +303,7 @@ completion, and cancellation shares one DynamoDB timeout across its reads and
 writes. General portal state and OAuth provider tokens retain their existing
 owners. The provider
 must point to the correct public callback. [Caddy Security OAuth login
-storage](https://github.com/greenpau/caddy-security/blob/3225a2b426889e4e1abe5101ee6261a50af8b47f/.codex/skills/configuration-oauth-providers/references/shared-login-storage.md)
+storage](https://github.com/greenpau/caddy-security/blob/0d208cb9a383da9484972c35b8c20eb11f892673/.codex/skills/configuration-oauth-providers/references/shared-login-storage.md)
 
 For ticket sign-in, add a provider and select it in the portal with
 `enable identity provider application`.
@@ -313,6 +368,6 @@ identity authority across restarts. A newly constructed DynamoDB password
 identity handle starts a new authentication epoch and requires a fresh
 login for that identity evidence. Sharing a table does not merge the
 namespaces of independent Caddy state directories. [Caddy Security
-refresh storage](https://github.com/greenpau/caddy-security/blob/3225a2b426889e4e1abe5101ee6261a50af8b47f/.codex/skills/configuration-authentication/references/refresh-storage.md)
+refresh storage](https://github.com/greenpau/caddy-security/blob/0d208cb9a383da9484972c35b8c20eb11f892673/.codex/skills/configuration-authentication/references/refresh-storage.md)
 
 See the [developer guide](DEVELOPER.md) for testing, CI, and releases.

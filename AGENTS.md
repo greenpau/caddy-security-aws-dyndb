@@ -12,9 +12,10 @@ Use [coding-directives](.codex/skills/coding-directives/SKILL.md) to maintain Go
 Use [release-and-versioning](.codex/skills/release-and-versioning/SKILL.md) to validate module versions and coordinate a requested release.
 Use [testing-and-ci](.codex/skills/testing-and-ci/SKILL.md) to validate changes locally and in CI.
 
-The host guidance is pinned to Caddy Security v1.7.0, commit
-`3225a2b426889e4e1abe5101ee6261a50af8b47f`. The shared AuthCrunch guidance
-is pinned to v1.6.0, commit `65130696c48c1d1feeef5a5aa86e5933127c7cd1`.
-Resolve upstream references at the named revision. Keep upstream repos
-read-only. [USER_GUIDE.md](USER_GUIDE.md) owns the operator instructions.
+The host guidance is pinned to Caddy Security v1.8.0, commit
+`0d208cb9a383da9484972c35b8c20eb11f892673`. The shared AuthCrunch guidance
+is pinned to v1.7.1, commit `b458c95cc4a7f5d10228755b906ee0ae630b76a0`.
+Resolve upstream references at the named revision. Upstream changes require
+an explicitly coordinated integration contract, such as the File Vault factory.
+[USER_GUIDE.md](USER_GUIDE.md) owns the operator instructions.
 Use [DEVELOPER.md](DEVELOPER.md) for local development, CI, and releases.
