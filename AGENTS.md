@@ -12,8 +12,8 @@ Use [coding-directives](.codex/skills/coding-directives/SKILL.md) to maintain Go
 Use [release-and-versioning](.codex/skills/release-and-versioning/SKILL.md) to validate module versions and coordinate a requested release.
 Use [testing-and-ci](.codex/skills/testing-and-ci/SKILL.md) to validate changes locally and in CI.
 
-The host guidance is pinned to Caddy Security v1.8.0, commit
-`0d208cb9a383da9484972c35b8c20eb11f892673`. The shared AuthCrunch guidance
+The host guidance is pinned to Caddy Security v1.8.1, commit
+`053009de7fe44a135ce2cc6e963434cdcf416e55`. The shared AuthCrunch guidance
 is pinned to v1.7.1, commit `b458c95cc4a7f5d10228755b906ee0ae630b76a0`.
 Resolve upstream references at the named revision. Upstream changes require
 an explicitly coordinated integration contract, such as the File Vault factory.

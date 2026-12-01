@@ -1,6 +1,6 @@
 # Caddy Security with DynamoDB
 
-This companion integrates DynamoDB backends with Caddy 2.11.7, Caddy Security,
+This companion integrates DynamoDB backends with Caddy 2.11.9, Caddy Security,
 and AuthCrunch. Build it into Caddy along with Caddy
 Security. A single import registers these adapters and the `security-dynamodb`
 administration command.
@@ -24,13 +24,13 @@ path.
 
 ## Build Caddy
 
-File Vault uses the named Documents store hooks in Caddy Security v1.8.0
+File Vault uses the named Documents store hooks in Caddy Security v1.8.1
 and AuthCrunch v1.7.1. The companion uses the DynamoDB backend v1.2.0.
 
 ```sh
-xcaddy build v2.11.7 \
-  --with github.com/greenpau/caddy-security@v1.8.0 \
-  --with github.com/greenpau/caddy-security-aws-dyndb@v1.2.0 \
+xcaddy build v2.11.9 \
+  --with github.com/greenpau/caddy-security@v1.8.1 \
+  --with github.com/greenpau/caddy-security-aws-dyndb@v1.2.1 \
   --output ./caddy-dynamodb
 
 ./caddy-dynamodb list-modules | grep -F .dynamodb
@@ -303,7 +303,7 @@ completion, and cancellation shares one DynamoDB timeout across its reads and
 writes. General portal state and OAuth provider tokens retain their existing
 owners. The provider
 must point to the correct public callback. [Caddy Security OAuth login
-storage](https://github.com/greenpau/caddy-security/blob/0d208cb9a383da9484972c35b8c20eb11f892673/.codex/skills/configuration-oauth-providers/references/shared-login-storage.md)
+storage](https://github.com/greenpau/caddy-security/blob/053009de7fe44a135ce2cc6e963434cdcf416e55/.codex/skills/configuration-oauth-providers/references/shared-login-storage.md)
 
 For ticket sign-in, add a provider and select it in the portal with
 `enable identity provider application`.
@@ -368,6 +368,6 @@ identity authority across restarts. A newly constructed DynamoDB password
 identity handle starts a new authentication epoch and requires a fresh
 login for that identity evidence. Sharing a table does not merge the
 namespaces of independent Caddy state directories. [Caddy Security
-refresh storage](https://github.com/greenpau/caddy-security/blob/0d208cb9a383da9484972c35b8c20eb11f892673/.codex/skills/configuration-authentication/references/refresh-storage.md)
+refresh storage](https://github.com/greenpau/caddy-security/blob/053009de7fe44a135ce2cc6e963434cdcf416e55/.codex/skills/configuration-authentication/references/refresh-storage.md)
 
 See the [developer guide](DEVELOPER.md) for testing, CI, and releases.

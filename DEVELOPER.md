@@ -35,7 +35,7 @@ To build Caddy with xcaddy against the local checkouts, run this from the compan
 repository.
 
 ```sh
-GOWORK=off xcaddy build v2.11.7 \
+GOWORK=off xcaddy build v2.11.9 \
   --with "github.com/greenpau/caddy-security=$PWD/../caddy-security" \
   --with "github.com/greenpau/caddy-security-aws-dyndb=$PWD" \
   --replace "github.com/greenpau/go-authcrunch-aws-dyndb=$PWD/../go-authcrunch-aws-dyndb" \

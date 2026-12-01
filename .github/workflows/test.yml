@@ -113,12 +113,15 @@ jobs:
           fi
       - name: Build companion Caddy
         run: make check-bundle
-      - name: Verify the compiled backend version
+      - name: Verify compiled dependency versions
         shell: bash
         run: |
-          module=github.com/greenpau/go-authcrunch-aws-dyndb
-          version=$(go list -m -mod=readonly -f '{{.Version}}' "$module")
-          go version -m -json tmp/caddy-dynamodb |
+          metadata=$(go version -m -json tmp/caddy-dynamodb)
+          for module in github.com/caddyserver/caddy/v2 \
+              github.com/greenpau/caddy-security github.com/greenpau/go-authcrunch \
+              github.com/greenpau/go-authcrunch-aws-dyndb; do
+            version=$(go list -m -mod=readonly -f '{{.Version}}' "$module")
             jq -e --arg path "$module" --arg version "$version" '
               [.Deps[] | select(.Path == $path)] |
-              length == 1 and .[0].Version == $version and .[0].Replace == null'
+              length == 1 and .[0].Version == $version and .[0].Replace == null' <<< "$metadata"
+          done

@@ -34,8 +34,8 @@ included.
 
 Use `make check-bundle` to build the complete Caddy command, verify all
 registered module IDs, and run `security-dynamodb --help`. GitHub Actions
-also checks the linked backend version using `go version -m`. Use xcaddy to
-qualify builds with other modules.
+uses `go version -m` to verify the linked Caddy, Caddy Security, AuthCrunch,
+and DynamoDB backend versions. Use xcaddy to qualify builds with other modules.
 
 Exercise pure Caddyfile adaptation and strict native loading before starting
 a runtime. Include a real TLS host route for integration changes, separately
